@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Data (generated at runtime)
+mlops_pipeline/data/
+mlops_pipeline/mlruns/
+mlops_pipeline/mlartifacts/
+
+# Pytest
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Terraform
+mlops_pipeline/infrastructure/terraform/.terraform/
+mlops_pipeline/infrastructure/terraform/*.tfstate
+mlops_pipeline/infrastructure/terraform/*.tfstate.backup
+mlops_pipeline/infrastructure/terraform/.terraform.lock.hcl
+*.tfvars
+!*.tfvars.example

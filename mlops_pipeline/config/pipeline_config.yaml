@@ -1,0 +1,132 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Pipeline Configuration
+# Controls the end-to-end MLOps pipeline behavior for both local and Databricks
+# ──────────────────────────────────────────────────────────────────────────────
+
+pipeline:
+  name: "mlops-platform-demo"
+  version: "1.0.0"
+  environment: "local"  # local | staging | production
+
+# ── Data Ingestion ───────────────────────────────────────────────────────────
+data:
+  # Synthetic data generation settings (local demo)
+  synthetic:
+    training_rows: 10000
+    inference_rows: 100000
+    num_numeric_features: 30
+    num_categorical_features: 10
+    num_temporal_features: 5
+    num_text_features: 5
+    random_seed: 42
+  
+  # Storage paths
+  paths:
+    raw_data: "data/bronze/"
+    cleaned_data: "data/silver/"
+    feature_data: "data/gold/"
+    inference_input: "data/inference/input/"
+    inference_output: "data/inference/output/"
+    monitoring_reports: "data/monitoring/"
+
+# ── Feature Engineering ──────────────────────────────────────────────────────
+features:
+  # Transformation settings
+  transforms:
+    numeric:
+      scaling: "standard"          # standard | minmax | robust
+      binning_quantiles: 10
+      polynomial_degree: 2
+      interaction_top_k: 20        # Top K features for interactions
+    categorical:
+      encoding: "target"           # target | onehot | woe
+      max_cardinality: 50          # Max categories before hashing
+      hash_buckets: 100
+    temporal:
+      lag_periods: [1, 7, 30]
+      rolling_windows: [7, 30, 90]
+      cyclical: true
+  
+  # Feature selection
+  selection:
+    method: "importance"           # importance | mutual_info | variance
+    max_features_per_model: 30     # Selected features per model
+    variance_threshold: 0.01
+    correlation_threshold: 0.95
+
+# ── Model Training ───────────────────────────────────────────────────────────
+training:
+  # Parallelism
+  max_parallel_models: 5
+  batch_size: 5                    # Models per batch
+  
+  # Hyperparameter optimization
+  hpo:
+    enabled: true
+    max_trials: 10
+    metric: "roc_auc"              # Primary optimization metric
+    direction: "maximize"
+    early_stopping_rounds: 3
+  
+  # Cross-validation
+  cv:
+    n_splits: 5
+    stratified: true
+  
+  # MLflow settings
+  mlflow:
+    experiment_name: "mlops-platform-training"
+    tracking_uri: "mlruns"         # Local path or Databricks-managed
+    registry_uri: null             # null = same as tracking
+    auto_log: true
+  
+  # Champion/Challenger
+  champion_challenger:
+    enabled: true
+    primary_metric: "roc_auc"
+    min_threshold: 0.65            # Minimum acceptable metric value
+    improvement_threshold: 0.0     # Must be >= champion (no regression)
+
+# ── Batch Inference ──────────────────────────────────────────────────────────
+inference:
+  chunk_size: 10000                # Records per inference chunk
+  max_parallel_models: 5
+  output_format: "parquet"         # parquet | csv | delta
+  include_probabilities: true
+  include_shap: false              # SHAP values (expensive)
+
+# ── Monitoring ───────────────────────────────────────────────────────────────
+monitoring:
+  drift_detection:
+    enabled: true
+    psi_threshold: 0.2             # Population Stability Index threshold
+    ks_threshold: 0.05             # KS test p-value threshold
+    reference_window: "training"   # training | last_inference
+  
+  data_quality:
+    null_threshold: 0.1            # Max null fraction per feature
+    cardinality_change_threshold: 0.2
+  
+  alerting:
+    enabled: false                 # Enable for Databricks deployment
+    slack_webhook: null
+    email_recipients: []
+
+# ── Databricks-Specific ─────────────────────────────────────────────────────
+databricks:
+  workspace_url: null              # Set for Databricks deployment
+  catalog: "ml_platform"
+  schema: "production"
+  
+  cluster:
+    node_type: "i3.2xlarge"
+    min_workers: 2
+    max_workers: 50
+    spot_enabled: true
+    spot_fallback: true
+    photon_enabled: true
+    runtime_version: "15.4.x-scala2.12"
+  
+  instance_pool:
+    idle_instances: 5
+    max_capacity: 100
